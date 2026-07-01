@@ -1,68 +1,100 @@
-# Proyecto iTECH — Formulario de Inscripción (PHP + MySQL + MVC)
+# Proyecto iTECH — RRHH (PHP + MySQL + MVC)
 
-Proyecto base que cubre los 24 ítems de la rúbrica de evaluación.
+Aplicación para registrar y consultar colaboradores con sus perfiles laborales, catálogos y validaciones, organizada bajo una estructura MVC.
 
 ## 🚀 Instalación
 
-1. Copia la carpeta `proyecto_itech` dentro de tu carpeta de servidor (ej. `htdocs` de XAMPP).
-2. Abre `http://127.0.0.1/phpmyadmin/`, crea una nueva pestaña SQL y ejecuta el contenido de `sql/database.sql` (crea la BD, tablas, llaves foráneas y catálogos).
-3. Revisa `config/Database.php` y ajusta usuario/contraseña de MySQL si es necesario (por defecto `root` sin contraseña, como XAMPP).
-4. Da permisos de escritura a la carpeta `keys/` (se crea sola la primera vez) — ahí se guardan las llaves OpenSSL para firmar los registros.
-5. Abre `http://127.0.0.1/proyecto_itech/` en tu navegador.
+1. Copia la carpeta `proyecto_itech` dentro de tu servidor local, por ejemplo `htdocs` si usas XAMPP.
+2. Abre `http://127.0.0.1/phpmyadmin/` y ejecuta el contenido de `sql/database.sql` para crear la base de datos `parcial_3`, las tablas, los catálogos y las restricciones.
+3. Revisa `config/Database.php` y ajusta usuario, contraseña y host de MySQL si tu entorno no usa los valores por defecto de XAMPP.
+4. Si vas a usar la firma digital, verifica permisos de escritura para la carpeta `keys/` para que pueda generarse la llave OpenSSL.
+5. Abre `http://127.0.0.1/proyecto_itech/` para ver el dashboard.
 
-## 📁 Estructura (MVC — ítem 24)
+## 📁 Estructura actual
 
 ```
 proyecto_itech/
 ├── config/
-│   └── Database.php          # Ítem 15: Clase de conexión
-├── models/                   # Modelo (acceso a datos)
-│   ├── Inscriptor.php         # Ítem 16, 18, 20
+│   └── Database.php
+├── controllers/
+│   ├── ColaboradorController.php
+│   └── DashboardController.php
+├── export/
+│   └── export_excel.php
+├── models/
+│   ├── Catalogos.php
+│   ├── Colaborador.php
+│   ├── DashboardModel.php
+│   ├── PerfilLaboral.php
 │   ├── Pais.php
 │   └── AreaInteres.php
-├── controllers/               # Controlador (orquesta validación + guardado)
-│   └── InscriptorController.php
-├── validators/
-│   └── Validator.php          # Ítem 21: validación PHP (métodos estáticos)
 ├── utils/
-│   ├── Sanitizer.php          # Ítems 22-23: sanitización + Title Case
-│   └── IntegritySigner.php    # Ítem 20: hash + firma OpenSSL
-├── views/                      # Vista (HTML/CSS)
-│   ├── formulario.php          # Ítems 1-13
-│   └── reporte.php             # Ítems 18, 20 (indicadores verde/rojo)
-├── export/
-│   └── export_excel.php        # Ítem 19: exportar a Excel
-├── assets/css/style.css        # Ítem 13: CSS a color
-├── sql/database.sql            # Ítems 14, 16, 17: BD + FKs RESTRICT/CASCADE
+│   ├── IntegritySigner.php
+│   └── Sanitizer.php
+├── validators/
+│   └── Validator.php
+├── views/
+│   ├── formulario.php
+│   ├── reporte.php
+│   └── ver.php
+├── assets/
+│   └── css/
+│       └── style.css
+├── sql/
+│   └── database.sql
 └── index.php
 ```
 
-## ✅ Mapeo rápido a la rúbrica
+## ✅ Flujo funcional
 
-| Ítems | Dónde |
-|---|---|
-| 1-13 (formulario, campos, checkbox, footer, CSS) | `views/formulario.php`, `assets/css/style.css` |
-| 14 (crear BD en phpMyAdmin) | `sql/database.sql` |
-| 15 (clase de conexión) | `config/Database.php` |
-| 16 (tablas) | `sql/database.sql` (inscriptores, paises, areas_interes, inscriptor_area) |
-| 17 (FK RESTRICT/CASCADE) | `sql/database.sql` |
-| 18 (reporte con temas separados por comas) | `models/Inscriptor.php` (GROUP_CONCAT) + `views/reporte.php` |
-| 19 (exportar Excel) | `export/export_excel.php` |
-| 20 (integridad: verde/rojo + OpenSSL) | `utils/IntegritySigner.php` + `views/reporte.php` |
-| 21 (validación PHP, clase estática) | `validators/Validator.php` |
-| 22 (sanitización, clase estática) | `utils/Sanitizer.php` |
-| 23 (nombre/apellido en Título) | `utils/Sanitizer.php::toTitleCase()` |
-| 24 (MVC por responsabilidad) | Carpetas `models/`, `views/`, `controllers/` |
+`index.php` muestra el dashboard de colaboradores. Desde ahí puedes abrir el formulario, buscar registros, ver el detalle y exportar a Excel.
 
-## 🔒 Nota sobre integridad
+El formulario carga catálogos desde la base de datos y envía la información a `controllers/ColaboradorController.php`, que aplica sanitización, validación y guardado en transacción.
 
-`IntegritySigner` firma con RSA + SHA-256 los campos (Nombre, Apellido, Identidad,
-Correo, Celular, Sexo) al guardar. En el reporte, si alguien edita esos campos
-directamente en la base de datos (fuera de la aplicación), la firma deja de
-coincidir y el registro se marca en **rojo** automáticamente.
+Los datos se separan en dos modelos principales:
 
-## 📌 Pendiente de personalizar
+`models/Colaborador.php`
+: guarda la información personal del colaborador.
 
-- Ajustar credenciales de BD en `config/Database.php`.
-- Agregar más países si lo requieres en `sql/database.sql`.
-- Cambiar el correo/teléfono de contacto en el footer de `views/formulario.php`.
+`models/PerfilLaboral.php`
+: guarda el perfil laboral, salario, fechas y estado activo/inactivo.
+
+`controllers/DashboardController.php`
+: obtiene los colaboradores y estadísticas para el tablero principal.
+
+## 🧩 Tablas usadas
+
+- `colaboradores`
+- `perfiles_laborales`
+- `cat_estadocivil`
+- `cat_motivos_terminacion`
+- `cat_ocupaciones`
+- `cat_rutas`
+- `cat_sexo`
+- `cat_tiposangre`
+- `cat_tipoempleado`
+
+## 🧪 Validaciones incluidas
+
+- Identidad obligatoria y de longitud controlada.
+- Nombres y apellidos normalizados a formato título.
+- Edad entre 18 y 100 años.
+- Selección válida de catálogos.
+- Correo y celular con formato correcto.
+- Fecha de fin igual o posterior a la fecha de inicio cuando exista.
+- Motivo de terminación obligatorio cuando el colaborador está inactivo.
+
+## 🔒 Integridad
+
+`utils/IntegritySigner.php` genera una firma para los datos sensibles del registro. Si luego se alteran directamente en la base de datos, el reporte puede marcar el registro como inconsistente.
+
+## 📌 Rutas principales
+
+- Dashboard: `index.php`
+- Formulario: `views/formulario.php`
+- Detalle: `views/ver.php`
+- Exportación: `export/export_excel.php`
+
+## Nota sobre archivos heredados
+
+El proyecto conserva algunos archivos antiguos para compatibilidad o referencia, como `views/reporte.php` y `exports/excel.php`. El flujo actual debe considerarse el que pasa por el dashboard, el formulario y los modelos nuevos de colaboradores.
